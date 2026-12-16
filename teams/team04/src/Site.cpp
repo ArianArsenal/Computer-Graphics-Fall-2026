@@ -490,6 +490,7 @@ void addColliders(Context& ctx, const Layout& L) {
     addBox(ctx, L.kiosk.x, L.kiosk.z, 3.4f, 4.4f, 3.2f);  // turned by 90 degrees
     addBox(ctx, L.landmark.x, L.landmark.z, 3.0f, 3.0f, 8.0f);
     for (float side : {-1.0f, 1.0f}) addBox(ctx, L.billboard.x + side * 2.5f, L.billboard.z, 0.3f, 0.3f, 3.0f);
+    addBox(ctx, L.crane.x, L.crane.z, 2.4f, 1.6f, 2.4f);  // the camera crane's dolly and column
     addBox(ctx, L.screen.x, L.screen.z, 14.0f, 1.6f, 8.9f);
     addBox(ctx, L.screen.x, L.openAirGround.z1 - 2.0f, 2.6f, 2.2f, 2.8f);  // projector booth
     for (int row = 1; row < L.seatRows; ++row)  // the platforms are low enough to step onto

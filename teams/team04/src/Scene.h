@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Bezier.h"
+#include "Crane.h"
 #include "Layout.h"
 #include "Parts.h"
 
@@ -18,6 +19,7 @@ struct Scene {
     RevolvedMesh popcornTop;
     GLuint posters[kPosterCount] = {};  // loaded in init() (textures may only be made there)
     BezierPath dronePath;               // the camera drone's loop
+    std::vector<Keyframe> craneBoomKeys;  // read from assets/crane_keys.txt in init()
 };
 
 Scene makeScene(const citylab::PlotInfo& plot);

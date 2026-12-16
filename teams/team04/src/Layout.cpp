@@ -50,6 +50,7 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     L.kioskYaw = -90.0f;  // the counter faces the carpet (-x)
     L.landmark = {-15.0f, 0.0f, hd - 18.0f};
     L.billboard = {15.0f, 0.0f, hd - 16.0f};
+    L.crane = {11.0f, 0.0f, hd - 23.0f};  // right of the carpet, seen from the gate
 
     // The open-air cinema: the screen at the back of the left area, rows of
     // seats facing it.

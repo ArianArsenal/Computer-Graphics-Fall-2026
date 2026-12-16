@@ -1,0 +1,10 @@
+# The camera crane's boom: time in seconds, angle in degrees above level.
+# Played in a loop; the last time is the loop's length, and its angle
+# matches the first so the loop does not jump. Change the numbers and
+# restart the city: no rebuild is needed.
+0   20
+3   48
+5   40
+8   58
+11  32
+14  20

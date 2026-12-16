@@ -27,6 +27,9 @@ struct MotionState {
     float valetWheelDeg = 0.0f;  // its wheels turn with the distance it drives
     float barrierDeg = 0.0f;     // 0 = down, 70 = up
 
+    // The camera crane's joints (an animated hierarchy).
+    CraneAngles crane;
+
     // The camera drone on its Bézier loop.
     float droneDistance = 0.0f;  // metres along the loop
     float rotorDeg = 0.0f;

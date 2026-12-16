@@ -62,6 +62,7 @@ MotionState startMotion(const Scene& scene) {
     MotionState m;
     m.doors.duration = kDoorsSeconds;
     m.valetZ = scene.layout.valetWaitZ;
+    m.crane = craneAnglesAt(scene.craneBoomKeys, 0.0);
     return m;
 }
 
@@ -76,6 +77,8 @@ void advanceMotion(MotionState& m, const Scene& scene, float dt) {
     valetTimeline(static_cast<float>(std::fmod(m.time, kValetCycle)), scene.layout, m.valetZ, m.barrierDeg);
     const float forward = previousZ - m.valetZ;
     m.valetWheelDeg = std::fmod(m.valetWheelDeg - glm::degrees(forward / kCarWheelRadius), 360.0f);
+
+    m.crane = craneAnglesAt(scene.craneBoomKeys, m.time);
 
     m.droneDistance = std::fmod(m.droneDistance + kDroneSpeed * dt, scene.dronePath.length);
     m.rotorDeg = std::fmod(m.rotorDeg + kRotorDegPerSecond * dt, 360.0f);
@@ -217,6 +220,7 @@ void drawMotion(const Scene& scene, const MotionState& m) {
     drawReel(L, m.reelDeg);
     drawBarrierArm(L, m.barrierDeg);
     drawValetCar(L, m);
+    drawCameraCrane(L.crane, m.crane);
     drawDrone(scene.dronePath, m);
 
     if (m.showPath) drawPath(scene.dronePath);

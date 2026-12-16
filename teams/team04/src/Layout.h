@@ -121,6 +121,7 @@ struct Layout {
     glm::vec3 landmark{};  // the film reel on its pylon
     glm::vec3 billboard{};
     glm::vec3 screen{};    // the open-air screen (centre of its base)
+    glm::vec3 crane{};     // the camera crane filming the red carpet
 
     // Open-air cinema seats: a grid of rows in front of the screen.
     int seatRows = 6, seatsPerRow = 7;
