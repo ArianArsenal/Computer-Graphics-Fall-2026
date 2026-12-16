@@ -93,22 +93,39 @@ void drawDoor() {
     glPopMatrix();
 }
 
+constexpr float kSignWidth = 8.0f;
+constexpr float kBladeHeight = 13.0f;
+
+// The marquee's frame, in its own frame (the bulbs on top are drawn every
+// frame by drawSignBulbs).
 void drawMarqueeSign(GLuint lettering) {
-    constexpr float kSignWidth = 8.0f;
-    constexpr int kBulbs = 12;
     setColour(colour::kFrame);
     drawBlock(kSignWidth, 1.5f, 0.3f);
     glPushMatrix();
     glTranslatef(0.0f, 0.15f, 0.16f);
     drawTexturedPanel(lettering, kSignWidth - 0.6f, 1.2f);  // CINEMA | سینما
     glPopMatrix();
-    setColour(colour::kBulb);
-    for (int i = 0; i < kBulbs; ++i) {  // a row of bulbs on top
-        glPushMatrix();
-        glTranslatef((i - (kBulbs - 1) / 2.0f) * (kSignWidth / kBulbs), 1.5f, 0.0f);
-        drawBlock(0.2f, 0.2f, 0.2f);
-        glPopMatrix();
+}
+
+// The marquee's place on the facade: T_e * T(0, 4.65, 4.4) * Rx(-12).
+void toMarquee() {
+    glTranslatef(0.0f, 4.65f, 4.4f);
+    glRotatef(-12.0f, 1.0f, 0.0f, 0.0f);
+}
+
+// The blade sign's place in the building's frame.
+void toBladeSign() { glTranslatef(-kWidth / 2.0f + 1.5f, 5.0f, kFrontZ + 1.3f); }
+
+// One bulb: lit ones are drawn without lighting, so they glow at full colour.
+void drawBulb(bool lit) {
+    if (lit) {
+        glDisable(GL_LIGHTING);
+        setColour(colour::kBulb);
+    } else {
+        setColour({0.35f, 0.28f, 0.14f});
     }
+    drawBlock(0.2f, 0.2f, 0.2f);
+    if (lit) glEnable(GL_LIGHTING);
 }
 
 void drawEntrance(GLuint marquee) {
@@ -156,8 +173,7 @@ void drawEntrance(GLuint marquee) {
 
     // The marquee on the canopy's front, leaning back about x.
     glPushMatrix();
-    glTranslatef(0.0f, 4.65f, 4.4f);
-    glRotatef(-12.0f, 1.0f, 0.0f, 0.0f);
+    toMarquee();
     drawMarqueeSign(marquee);
     glPopMatrix();
 }
@@ -206,9 +222,8 @@ void drawLobbyRoof() {
 
 // The tall sign on the corner of the facade, standing out towards the street.
 void drawBladeSign(GLuint lettering) {
-    constexpr float kBladeHeight = 13.0f;
     glPushMatrix();
-    glTranslatef(-kWidth / 2.0f + 1.5f, 5.0f, kFrontZ + 1.3f);
+    toBladeSign();
     setColour(colour::kFrame);
     drawBlock(0.5f, kBladeHeight, 2.4f);
     for (float side : {-1.0f, 1.0f}) {  // C I N E M A down both faces
@@ -270,6 +285,37 @@ void drawEntranceDoors(const Layout& L, float openDeg) {
         glRotatef(angle, 0.0f, 1.0f, 0.0f);          // R: turn about the origin
         glTranslatef(-hinge.x, -hinge.y, -hinge.z);  // T(-p): bring the hinge to the origin
         drawDoor();
+        glPopMatrix();
+    }
+    glPopMatrix();
+}
+
+void drawSignBulbs(const Layout& L, int chaseStep) {
+    constexpr int kMarqueeBulbs = 12;
+    constexpr int kBladeBulbs = 17;
+    // Bulb i is lit when (i + step) % 3 == 0: as the step counts up, the lit
+    // bulbs move one place along, so the light seems to run around the sign.
+    auto lit = [chaseStep](int i) { return (i + chaseStep) % 3 == 0; };
+
+    glPushMatrix();
+    glTranslatef(L.building.x, L.building.y, L.building.z);  // T_b
+
+    glPushMatrix();
+    glTranslatef(0.0f, kPodiumHeight, kFrontZ);  // T_e
+    toMarquee();
+    for (int i = 0; i < kMarqueeBulbs; ++i) {  // a row on top of the marquee
+        glPushMatrix();
+        glTranslatef((i - (kMarqueeBulbs - 1) / 2.0f) * (kSignWidth / kMarqueeBulbs), 1.5f, 0.0f);
+        drawBulb(lit(i));
+        glPopMatrix();
+    }
+    glPopMatrix();
+
+    toBladeSign();
+    for (int i = 0; i < kBladeBulbs; ++i) {  // down the blade's front edge, top to bottom
+        glPushMatrix();
+        glTranslatef(0.0f, kBladeHeight - 0.5f - i * 0.75f, 1.25f);
+        drawBulb(lit(i));
         glPopMatrix();
     }
     glPopMatrix();

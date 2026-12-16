@@ -40,6 +40,13 @@ struct MotionState {
     std::vector<Oscillator> bannerSwings;
     std::vector<float> bannerDeg;
 
+    // The marquee and blade-sign bulbs: which third of them is lit.
+    int chaseStep = 0;
+
+    // The two searchlights sweep left and right, half a swing apart.
+    std::vector<Oscillator> searchSweeps;
+    std::vector<float> searchYawDeg;
+
     // The camera drone on its Bézier loop.
     float droneDistance = 0.0f;  // metres along the loop
     float rotorDeg = 0.0f;
@@ -52,6 +59,7 @@ struct MotionState {
 MotionState startMotion(const Scene& scene);
 void advanceMotion(MotionState& m, const Scene& scene, float dt);
 void onMotionKey(MotionState& m, int key);
-void drawMotion(const Scene& scene, const MotionState& m);
+// night: 0 by day, 1 at night (the searchlights only show in the dark).
+void drawMotion(const Scene& scene, const MotionState& m, float night);
 
 }  // namespace team04

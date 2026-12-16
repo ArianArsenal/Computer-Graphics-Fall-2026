@@ -54,7 +54,7 @@ public:
         else
             drawStaticScene(scene_);
         drawLamps(scene_.layout, 1.0f - ctx.frame().daylight);
-        drawMotion(scene_, motion_);
+        drawMotion(scene_, motion_, 1.0f - ctx.frame().daylight);
 
         if (showMarker_) {
             glColor3f(1.0f, 0.0f, 1.0f);

@@ -116,6 +116,15 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     L.trees.push_back({-(hw - 5.0f), 4.0f, 100.0f, 0.9f});
     L.trees.push_back({hw - 5.0f, 4.0f, 130.0f, 1.05f});
 
+    // Velvet ropes on gold posts along the carpet, from the steps to the lawn.
+    L.ropePostX = kCarpetHalfWidth + 0.6f;
+    for (float z = facadeZ + 6.0f; z <= hd - kFrontLawnDepth; z += 3.0f) L.ropePostZ.push_back(z);
+
+    // Searchlights on the lobby roof (12.6 m + its 0.8 m slab), 2 m in from its front corners.
+    const float roofY = building::kPodiumHeight + building::kStoreys * building::kStoreyHeight + 0.8f;
+    for (float side : {-1.0f, 1.0f})
+        L.searchlights.push_back({side * (building::kWidth / 2.0f - 2.0f), roofY, facadeZ - 2.0f});
+
     // Lamps beside the carpet, benches facing it.
     for (float z = 9.0f; z < hd - 8.0f; z += 10.0f) {
         L.lamps.push_back({-4.0f, z, 90.0f, 1.0f});

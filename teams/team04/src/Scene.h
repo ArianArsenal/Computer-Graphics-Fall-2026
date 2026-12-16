@@ -28,6 +28,7 @@ Scene makeScene(const citylab::PlotInfo& plot);
 // Building.cpp: the cinema, a hierarchy of local frames (section 6).
 void drawBuilding(const Scene& scene);
 void drawEntranceDoors(const Layout& L, float openDeg);  // moving: drawn every frame
+void drawSignBulbs(const Layout& L, int chaseStep);      // moving: the chasing bulbs
 
 // Site.cpp: the ground and everything else on the plot.
 void drawGround(const Layout& L);
@@ -37,6 +38,7 @@ void drawBillboard(const Scene& scene);
 void drawOpenAirCinema(const Layout& L);
 void drawParking(const Layout& L);
 void drawPlazaDetails(const Scene& scene);
+void drawVelvetRopes(const Layout& L);
 void drawLamps(const Layout& L, float glow);  // drawn every frame: they light up at night
 void drawReel(const Layout& L, float angleDeg);        // moving: the landmark's reel
 void drawBarrierArm(const Layout& L, float raiseDeg);  // moving: the car-park barrier

@@ -35,6 +35,14 @@ constexpr float kDroneSpeed = 6.0f;            // metres per second along the lo
 constexpr float kRotorDegPerSecond = 1800.0f;  // 5 turns a second
 constexpr float kDroneScale = 1.6f;
 
+constexpr float kChaseStepsPerSecond = 6.0f;
+
+constexpr float kSearchSweepDeg = 35.0f;    // each beam swings 35 degrees each way ...
+constexpr float kSearchPeriod = 9.0f;       // ... every 9 s
+constexpr float kSearchTiltDeg = 20.0f;     // from straight up, towards the street
+constexpr float kBeamLength = 22.0f;        // ends at y ~ 34 m: inside the plot's 40 m
+constexpr float kBeamAlpha = 0.35f;
+
 constexpr int kPopcornCount = 150;
 constexpr unsigned kPopcornSeed = 4;     // the same burst after every F8
 constexpr float kBucketMouthY = 5.0f;   // the popcorn bucket on the kiosk roof
@@ -82,6 +90,10 @@ MotionState startMotion(const Scene& scene) {
         m.bannerSwings.push_back({0.0f, kBannerSwingDeg, kBannerPeriod, phase});
         m.bannerDeg.push_back(m.bannerSwings.back().at(0.0));
     }
+    for (size_t i = 0; i < L.searchlights.size(); ++i) {
+        m.searchSweeps.push_back({0.0f, kSearchSweepDeg, kSearchPeriod, 3.14159265f * static_cast<float>(i)});
+        m.searchYawDeg.push_back(m.searchSweeps.back().at(0.0));
+    }
     return m;
 }
 
@@ -100,6 +112,8 @@ void advanceMotion(MotionState& m, const Scene& scene, float dt) {
     m.crane = craneAnglesAt(scene.craneBoomKeys, m.time);
     m.popcorn.advance(dt);
     for (size_t i = 0; i < m.bannerSwings.size(); ++i) m.bannerDeg[i] = m.bannerSwings[i].at(m.time);
+    m.chaseStep = static_cast<int>(m.time * kChaseStepsPerSecond);
+    for (size_t i = 0; i < m.searchSweeps.size(); ++i) m.searchYawDeg[i] = m.searchSweeps[i].at(m.time);
 
     m.droneDistance = std::fmod(m.droneDistance + kDroneSpeed * dt, scene.dronePath.length);
     m.rotorDeg = std::fmod(m.rotorDeg + kRotorDegPerSecond * dt, 360.0f);
@@ -228,6 +242,46 @@ void drawBanners(const Layout& L, const MotionState& m) {
     }
 }
 
+// A searchlight on the roof: a base, and a drum that turns about y (its
+// sweep) and leans towards the street. Its frame: T(lamp) * Ry(yaw) * Rx(tilt);
+// the drum and the beam point along that frame's +y.
+void drawSearchlight(const glm::vec3& at, float yawDeg) {
+    glPushMatrix();
+    glTranslatef(at.x, at.y, at.z);
+    setColour(colour::kMetal);
+    drawBlock(1.0f, 0.5f, 1.0f);  // base
+    glTranslatef(0.0f, 0.9f, 0.0f);
+    glRotatef(yawDeg, 0.0f, 1.0f, 0.0f);
+    glRotatef(kSearchTiltDeg, 1.0f, 0.0f, 0.0f);  // +y leans towards +z
+    setColour(colour::kFrame);
+    glTranslatef(0.0f, -0.4f, 0.0f);
+    shapes::cylinder(0.45f, 0.8f, 12);  // the drum
+    glPopMatrix();
+}
+
+// Its beam: a cone open at both ends, widening from the lens, drawn with
+// additive blending (it brightens what is behind it) and without writing
+// depth, so it does not hide the things behind it.
+void drawSearchBeam(const glm::vec3& at, float yawDeg, float alpha) {
+    constexpr int kSides = 16;
+    constexpr float kLensRadius = 0.4f, kEndRadius = 2.6f;
+    glPushMatrix();
+    glTranslatef(at.x, at.y + 0.9f, at.z);
+    glRotatef(yawDeg, 0.0f, 1.0f, 0.0f);
+    glRotatef(kSearchTiltDeg, 1.0f, 0.0f, 0.0f);
+    glBegin(GL_QUAD_STRIP);
+    for (int k = 0; k <= kSides; ++k) {
+        const float a = 6.28318530718f * k / kSides;
+        const float c = std::cos(a), s = std::sin(a);
+        glColor4f(1.0f, 0.95f, 0.80f, alpha);  // bright at the lens ...
+        glVertex3f(kLensRadius * c, 0.4f, kLensRadius * s);
+        glColor4f(1.0f, 0.95f, 0.80f, 0.0f);   // ... fading out at the far end
+        glVertex3f(kEndRadius * c, kBeamLength, kEndRadius * s);
+    }
+    glEnd();
+    glPopMatrix();
+}
+
 // The drone's curve, its control polygons and control points (key P).
 void drawPath(const BezierPath& path) {
     constexpr int kSamples = 24;
@@ -265,9 +319,11 @@ void drawPath(const BezierPath& path) {
 
 }  // namespace
 
-void drawMotion(const Scene& scene, const MotionState& m) {
+void drawMotion(const Scene& scene, const MotionState& m, float night) {
     const Layout& L = scene.layout;
     drawEntranceDoors(L, m.doors.value);
+    drawSignBulbs(L, m.chaseStep);
+    for (size_t i = 0; i < L.searchlights.size(); ++i) drawSearchlight(L.searchlights[i], m.searchYawDeg[i]);
     drawReel(L, m.reelDeg);
     drawBarrierArm(L, m.barrierDeg);
     drawValetCar(L, m);
@@ -283,6 +339,20 @@ void drawMotion(const Scene& scene, const MotionState& m) {
         glTranslatef(kHandMidpoint[0], kHandMidpoint[1], kHandMidpoint[2]);
         shapes::sphere(0.4f, 8, 6);
         glPopMatrix();
+    }
+
+    // The beams last: they are see-through, so everything solid must already
+    // be in the depth buffer.
+    const float beamAlpha = kBeamAlpha * night;
+    if (beamAlpha > 0.01f) {
+        glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glDisable(GL_LIGHTING);
+        glDisable(GL_CULL_FACE);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+        glDepthMask(GL_FALSE);
+        for (size_t i = 0; i < L.searchlights.size(); ++i) drawSearchBeam(L.searchlights[i], m.searchYawDeg[i], beamAlpha);
+        glPopAttrib();
     }
 }
 

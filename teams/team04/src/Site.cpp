@@ -455,6 +455,71 @@ void drawLamps(const Layout& L, float glow) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Velvet ropes along the carpet: gold posts, and ropes that sag between them
+// ---------------------------------------------------------------------------
+
+namespace {
+
+constexpr float kRopePostHeight = 0.95f;
+constexpr float kRopeSag = 0.3f;  // how far the middle of a rope hangs below its ends
+constexpr int kRopeSteps = 8;
+
+// A quadratic Bézier: B(t) = (1-t)^2 P0 + 2(1-t)t P1 + t^2 P2.
+glm::vec3 quadraticBezier(const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& p2, float t) {
+    const float s = 1.0f - t;
+    return s * s * p0 + 2.0f * s * t * p1 + t * t * p2;
+}
+
+// One rope from a to b, both at the same height. Its middle control point is
+// lowered by 2 * sag, because B(0.5) = (P0 + 2 P1 + P2) / 4 only goes half
+// of P1's way down. Drawn as two thin ribbons in a cross, so it reads from
+// above and from the side.
+void drawRope(const glm::vec3& a, const glm::vec3& b) {
+    const glm::vec3 mid = (a + b) * 0.5f - glm::vec3(0.0f, 2.0f * kRopeSag, 0.0f);
+    constexpr float kHalf = 0.035f;
+    glNormal3f(0.0f, 1.0f, 0.0f);
+    glBegin(GL_QUAD_STRIP);  // the flat ribbon (across x)
+    for (int j = 0; j <= kRopeSteps; ++j) {
+        const glm::vec3 p = quadraticBezier(a, mid, b, static_cast<float>(j) / kRopeSteps);
+        glVertex3f(p.x - kHalf, p.y, p.z);
+        glVertex3f(p.x + kHalf, p.y, p.z);
+    }
+    glEnd();
+    glNormal3f(1.0f, 0.0f, 0.0f);
+    glBegin(GL_QUAD_STRIP);  // the upright ribbon (along y)
+    for (int j = 0; j <= kRopeSteps; ++j) {
+        const glm::vec3 p = quadraticBezier(a, mid, b, static_cast<float>(j) / kRopeSteps);
+        glVertex3f(p.x, p.y - kHalf, p.z);
+        glVertex3f(p.x, p.y + kHalf, p.z);
+    }
+    glEnd();
+}
+
+}  // namespace
+
+void drawVelvetRopes(const Layout& L) {
+    for (float side : {-1.0f, 1.0f}) {
+        const float x = side * L.ropePostX;
+        setColour(colour::kGold);
+        for (float z : L.ropePostZ) {
+            glPushMatrix();
+            glTranslatef(x, 0.0f, z);
+            drawBlock(0.3f, 0.05f, 0.3f);  // foot
+            shapes::cylinder(0.04f, kRopePostHeight, 6, false);
+            glTranslatef(0.0f, kRopePostHeight, 0.0f);
+            drawBlock(0.12f, 0.1f, 0.12f);  // cap
+            glPopMatrix();
+        }
+        glPushAttrib(GL_ENABLE_BIT);
+        glDisable(GL_CULL_FACE);  // a ribbon is seen from both sides
+        setColour({0.50f, 0.04f, 0.08f});
+        for (size_t i = 0; i + 1 < L.ropePostZ.size(); ++i)
+            drawRope({x, kRopePostHeight - 0.05f, L.ropePostZ[i]}, {x, kRopePostHeight - 0.05f, L.ropePostZ[i + 1]});
+        glPopAttrib();
+    }
+}
+
 void drawStaticScene(const Scene& scene) {
     const Layout& L = scene.layout;
     drawGround(L);
@@ -465,6 +530,7 @@ void drawStaticScene(const Scene& scene) {
     drawOpenAirCinema(L);
     drawParking(L);
     drawPlazaDetails(scene);
+    drawVelvetRopes(L);
 }
 
 // ---------------------------------------------------------------------------

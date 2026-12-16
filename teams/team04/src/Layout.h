@@ -138,6 +138,13 @@ struct Layout {
     int bays = 11;
     float valetWaitZ = 0.0f, valetParkZ = 0.0f;  // where the valet car waits and where it stops
 
+    // Velvet ropes along both edges of the carpet: posts at x = +-ropePostX.
+    float ropePostX = 0.0f;
+    std::vector<float> ropePostZ;
+
+    // Premiere searchlights on the front corners of the lobby roof.
+    std::vector<glm::vec3> searchlights;
+
     // The camera drone's path: the points it flies through (a closed loop).
     std::vector<glm::vec3> droneWaypoints;
 
