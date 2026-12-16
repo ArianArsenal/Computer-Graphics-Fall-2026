@@ -7,7 +7,10 @@
 
 #pragma once
 
+#include <vector>
+
 #include "Anim.h"
+#include "Particles.h"
 #include "Scene.h"
 
 namespace team04 {
@@ -29,6 +32,13 @@ struct MotionState {
 
     // The camera crane's joints (an animated hierarchy).
     CraneAngles crane;
+
+    // Popcorn bursting out of the bucket on the kiosk.
+    ParticleSystem popcorn;
+
+    // Banners on the carpet lamps, swinging in the breeze (one per lamp).
+    std::vector<Oscillator> bannerSwings;
+    std::vector<float> bannerDeg;
 
     // The camera drone on its Bézier loop.
     float droneDistance = 0.0f;  // metres along the loop

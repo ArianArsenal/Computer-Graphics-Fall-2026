@@ -1,13 +1,26 @@
 // team04 - Cinema Multiplex
 //
-// Small tools for motion over time (slides 14 and 17): an easing function
-// and a value that moves to a target with that easing.
+// Small tools for motion over time (slides 14 and 17): a sine oscillator,
+// an easing function and a value that moves to a target with that easing.
 
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 
 namespace team04 {
+
+// A swing back and forth: x(t) = c + A sin(2 pi t / T + phi).
+struct Oscillator {
+    float centre = 0.0f;
+    float amplitude = 1.0f;
+    float period = 1.0f;  // seconds for one full swing
+    float phase = 0.0f;   // radians: where in its swing it starts
+
+    float at(double t) const {
+        return centre + amplitude * static_cast<float>(std::sin(6.28318530718 * t / period + phase));
+    }
+};
 
 // Smoothstep easing: s(u) = u^2 (3 - 2u) for u in [0, 1].
 // s(0) = 0 and s(1) = 1; its slope s'(u) = 6u(1 - u) is 0 at both ends, so

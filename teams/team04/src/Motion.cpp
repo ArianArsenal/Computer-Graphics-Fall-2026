@@ -35,6 +35,14 @@ constexpr float kDroneSpeed = 6.0f;            // metres per second along the lo
 constexpr float kRotorDegPerSecond = 1800.0f;  // 5 turns a second
 constexpr float kDroneScale = 1.6f;
 
+constexpr int kPopcornCount = 150;
+constexpr unsigned kPopcornSeed = 4;     // the same burst after every F8
+constexpr float kBucketMouthY = 5.0f;   // the popcorn bucket on the kiosk roof
+constexpr float kKioskRoofY = 3.15f;
+
+constexpr float kBannerSwingDeg = 12.0f;  // each banner swings 12 degrees each way ...
+constexpr float kBannerPeriod = 2.6f;     // ... every 2.6 s, a quarter of a turn behind its neighbour
+
 // B(0.5) of the drone path's first segment, computed by hand with de
 // Casteljau (README.md) for a plot of 80 x 100 m. Key M draws a sphere there.
 constexpr float kHandMidpoint[3] = {12.125f, 15.3125f, 35.25f};
@@ -63,6 +71,17 @@ MotionState startMotion(const Scene& scene) {
     m.doors.duration = kDoorsSeconds;
     m.valetZ = scene.layout.valetWaitZ;
     m.crane = craneAnglesAt(scene.craneBoomKeys, 0.0);
+
+    const Layout& L = scene.layout;
+    m.popcorn.roofMin = {L.kiosk.x - 1.8f, 0.0f, L.kiosk.z - 2.3f};  // the roof, turned with the kiosk
+    m.popcorn.roofMax = {L.kiosk.x + 1.8f, kKioskRoofY, L.kiosk.z + 2.3f};
+    m.popcorn.start({L.kiosk.x, kBucketMouthY, L.kiosk.z}, kPopcornCount, kPopcornSeed);
+
+    for (size_t i = 0; i < L.lamps.size(); ++i) {
+        const float phase = 0.25f * 6.28318530718f * static_cast<float>(i / 2);  // pairs across the carpet swing together
+        m.bannerSwings.push_back({0.0f, kBannerSwingDeg, kBannerPeriod, phase});
+        m.bannerDeg.push_back(m.bannerSwings.back().at(0.0));
+    }
     return m;
 }
 
@@ -79,6 +98,8 @@ void advanceMotion(MotionState& m, const Scene& scene, float dt) {
     m.valetWheelDeg = std::fmod(m.valetWheelDeg - glm::degrees(forward / kCarWheelRadius), 360.0f);
 
     m.crane = craneAnglesAt(scene.craneBoomKeys, m.time);
+    m.popcorn.advance(dt);
+    for (size_t i = 0; i < m.bannerSwings.size(); ++i) m.bannerDeg[i] = m.bannerSwings[i].at(m.time);
 
     m.droneDistance = std::fmod(m.droneDistance + kDroneSpeed * dt, scene.dronePath.length);
     m.rotorDeg = std::fmod(m.rotorDeg + kRotorDegPerSecond * dt, 360.0f);
@@ -177,6 +198,36 @@ void drawDrone(const BezierPath& path, const MotionState& m) {
     glPopMatrix();
 }
 
+// A banner on each carpet lamp, on the side away from the carpet. It hangs
+// from a bracket and swings about the bracket's line (x): the bracket is the
+// pivot, so the rotation is drawn in the bracket's frame.
+void drawBanners(const Layout& L, const MotionState& m) {
+    constexpr float kBracketY = 3.3f, kBracketLength = 0.75f;
+    constexpr float kBannerWidth = 0.5f, kBannerHeight = 1.2f;
+    for (size_t i = 0; i < L.lamps.size() && i < m.bannerDeg.size(); ++i) {
+        const Spot& lamp = L.lamps[i];
+        const float out = lamp.x < 0.0f ? -1.0f : 1.0f;  // away from the carpet
+        glPushMatrix();
+        glTranslatef(lamp.x, kBracketY, lamp.z);
+        setColour(colour::kFrame);
+        glPushMatrix();
+        glTranslatef(out * kBracketLength / 2.0f, 0.0f, 0.0f);
+        drawBlock(kBracketLength, 0.05f, 0.05f);  // bracket
+        glPopMatrix();
+
+        glRotatef(m.bannerDeg[i], 1.0f, 0.0f, 0.0f);  // swing about the bracket
+        setColour(i % 2 == 0 ? colour::kCarpet : colour::kGold);
+        glPushMatrix();
+        glTranslatef(out * (0.15f + kBannerWidth / 2.0f), -kBannerHeight, 0.0f);
+        drawBlock(kBannerWidth, kBannerHeight, 0.03f);
+        setColour(colour::kStripeWhite);
+        glTranslatef(0.0f, kBannerHeight * 0.55f, 0.0f);
+        drawBlock(kBannerWidth * 0.7f, 0.12f, 0.04f);  // a stripe
+        glPopMatrix();
+        glPopMatrix();
+    }
+}
+
 // The drone's curve, its control polygons and control points (key P).
 void drawPath(const BezierPath& path) {
     constexpr int kSamples = 24;
@@ -222,6 +273,8 @@ void drawMotion(const Scene& scene, const MotionState& m) {
     drawValetCar(L, m);
     drawCameraCrane(L.crane, m.crane);
     drawDrone(scene.dronePath, m);
+    drawParticles(m.popcorn);
+    drawBanners(L, m);
 
     if (m.showPath) drawPath(scene.dronePath);
     if (m.showMidpoint) {
