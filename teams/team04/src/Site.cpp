@@ -212,9 +212,10 @@ void drawLandmark(const Layout& L) {
 // A billboard for the next film, leaning forward with a shear (bonus)
 // ---------------------------------------------------------------------------
 
-void drawBillboard(const Layout& L) {
+void drawBillboard(const Scene& scene) {
     constexpr float kLegHeight = 3.0f;
     constexpr float kLean = 0.25f;  // x moves 0.25 m for every metre up
+    const Layout& L = scene.layout;
     glPushMatrix();
     glTranslatef(L.billboard.x, L.billboard.y, L.billboard.z);
 
@@ -233,13 +234,17 @@ void drawBillboard(const Layout& L) {
     drawBlock(7.0f, 3.5f, 0.3f);
     glTranslatef(0.0f, 0.2f, 0.16f);
     setColour({0.10f, 0.12f, 0.35f});
-    drawBlock(6.6f, 3.1f, 0.02f);  // the poster
+    drawBlock(6.6f, 3.1f, 0.02f);  // the board
+    glPushMatrix();
+    glTranslatef(-2.0f, 0.0f, 0.02f);
+    drawTexturedPanel(scene.posters[kAvengersDoomsday], 2.07f, 3.1f);  // the coming film, 2:3
+    glPopMatrix();
     setColour(colour::kBulb);
-    glTranslatef(0.0f, 2.2f, 0.02f);
-    drawBlock(5.0f, 0.5f, 0.02f);  // the title
+    glTranslatef(1.2f, 2.2f, 0.02f);
+    drawBlock(3.6f, 0.5f, 0.02f);  // the release date strip
     setColour(colour::kStripeRed);
-    glTranslatef(1.8f, -1.6f, 0.0f);
-    drawBlock(1.6f, 1.2f, 0.02f);  // "coming soon"
+    glTranslatef(0.0f, -1.6f, 0.0f);
+    drawBlock(3.0f, 1.2f, 0.02f);  // "coming soon"
     glPopMatrix();
 
     glPopMatrix();
@@ -398,12 +403,13 @@ namespace {
 constexpr int kTreeDepth = 3;  // levels of branches above the trunk
 }  // namespace
 
-void drawPlazaDetails(const Layout& L) {
+void drawPlazaDetails(const Scene& scene) {
+    const Layout& L = scene.layout;
     for (const PosterSpot& p : L.posters) {
         glPushMatrix();
         glTranslatef(p.spot.x, 0.0f, p.spot.z);
         glRotatef(p.spot.yawDeg, 0.0f, 1.0f, 0.0f);
-        drawPosterStand(p.poster, p.accent);
+        drawPosterStand(scene.posters[p.poster]);
         glPopMatrix();
     }
     for (const Spot& t : L.trees) {
@@ -446,10 +452,10 @@ void drawStaticScene(const Scene& scene) {
     drawBuilding(L);
     drawKiosk(scene);
     drawLandmark(L);
-    drawBillboard(L);
+    drawBillboard(scene);
     drawOpenAirCinema(L);
     drawParking(L);
-    drawPlazaDetails(L);
+    drawPlazaDetails(scene);
 }
 
 // ---------------------------------------------------------------------------

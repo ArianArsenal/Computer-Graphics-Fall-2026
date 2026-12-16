@@ -61,7 +61,16 @@ void drawCinemaSeat() {
     }
 }
 
-void drawPosterStand(const Rgb& poster, const Rgb& accent) {
+void drawTexturedPanel(GLuint texture, float w, float h) {
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glColor3f(1.0f, 1.0f, 1.0f);  // GL_MODULATE: white shows the image's own colours
+    drawBlock(w, h, 0.02f);       // each face of the box maps the whole image
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glDisable(GL_TEXTURE_2D);
+}
+
+void drawPosterStand(GLuint poster) {
     setColour(colour::kMetal);
     drawBlock(1.4f, 0.1f, 0.5f);  // foot
     for (float side : {-1.0f, 1.0f}) {
@@ -77,18 +86,9 @@ void drawPosterStand(const Rgb& poster, const Rgb& accent) {
     drawBlock(1.3f, 1.9f, 0.08f);  // frame
     glPopMatrix();
 
-    setColour(poster);
     glPushMatrix();
     glTranslatef(0.0f, 0.6f, 0.05f);
-    drawBlock(1.15f, 1.7f, 0.02f);  // the poster itself
-    glPopMatrix();
-
-    setColour(accent);
-    glPushMatrix();
-    glTranslatef(0.0f, 1.0f, 0.065f);
-    drawBlock(0.9f, 0.25f, 0.01f);  // a stripe of artwork
-    glTranslatef(0.0f, 0.85f, 0.0f);
-    drawBlock(1.0f, 0.18f, 0.01f);  // the film's title
+    drawTexturedPanel(poster, 1.15f, 1.7f);  // the poster: 2:3, like a one-sheet
     glPopMatrix();
 
     setColour(colour::kBulb);

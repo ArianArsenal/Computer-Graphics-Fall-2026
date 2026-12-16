@@ -65,10 +65,21 @@ struct Spot {
     float x, z, yawDeg, scale;
 };
 
-// A movie poster stand: where it stands and the colours of its poster.
+// The film posters, as image files in assets/posters/ (sources in README.md).
+enum Poster {
+    kTwelveAngryMen, kSomeLikeItHot, kCinemaParadiso, kLifeIsBeautiful,
+    kEternalSunshine, kTheDeparted, kInterstellar, kAvengersDoomsday, kPosterCount
+};
+constexpr const char* kPosterFiles[kPosterCount] = {
+    "assets/posters/12-angry-men.jpg",      "assets/posters/some-like-it-hot.jpg",
+    "assets/posters/cinema-paradiso.jpg",   "assets/posters/life-is-beautiful.jpg",
+    "assets/posters/eternal-sunshine.jpg",  "assets/posters/the-departed.jpg",
+    "assets/posters/interstellar.jpg",      "assets/posters/avengers-doomsday.jpg"};
+
+// A movie poster stand: where it stands and which film it shows.
 struct PosterSpot {
     Spot spot;
-    Rgb poster, accent;
+    Poster poster;
 };
 
 // A parked car: where it stands and its paint.

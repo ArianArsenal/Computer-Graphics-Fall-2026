@@ -77,17 +77,15 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
         L.cars.push_back({{L.parkingAisleX + kCarRowOffset, L.bayFirstZ + bay * L.baySpacing, -90.0f, 1.0f},
                           paints[paint++ % 9]});
 
-    // Movie posters on both sides of the carpet, turned to face it.
-    const Rgb posterColours[][2] = {{{0.10f, 0.15f, 0.40f}, {0.95f, 0.75f, 0.20f}},
-                                    {{0.55f, 0.08f, 0.10f}, {0.95f, 0.95f, 0.90f}},
-                                    {{0.08f, 0.35f, 0.30f}, {0.90f, 0.55f, 0.20f}},
-                                    {{0.30f, 0.10f, 0.40f}, {0.30f, 0.85f, 0.90f}},
-                                    {{0.12f, 0.12f, 0.12f}, {0.90f, 0.20f, 0.20f}},
-                                    {{0.80f, 0.45f, 0.10f}, {0.15f, 0.15f, 0.30f}}};
-    const float posterZ[] = {4.0f, 14.0f, 24.0f};
-    for (int i = 0; i < 3; ++i) {
-        L.posters.push_back({{-5.5f, posterZ[i], 90.0f, 1.0f}, posterColours[2 * i][0], posterColours[2 * i][1]});
-        L.posters.push_back({{5.5f, posterZ[i], -90.0f, 1.0f}, posterColours[2 * i + 1][0], posterColours[2 * i + 1][1]});
+    // Film posters on both sides of the carpet, turned to face it: the
+    // classics on the left, the newer films on the right, ending with the
+    // film that is coming soon.
+    const Poster leftPosters[] = {kTwelveAngryMen, kSomeLikeItHot, kCinemaParadiso, kLifeIsBeautiful};
+    const Poster rightPosters[] = {kEternalSunshine, kTheDeparted, kInterstellar, kAvengersDoomsday};
+    for (int i = 0; i < 4; ++i) {
+        const float z = 4.0f + 9.0f * i;
+        L.posters.push_back({{-5.5f, z, 90.0f, 1.0f}, leftPosters[i]});
+        L.posters.push_back({{5.5f, z, -90.0f, 1.0f}, rightPosters[i]});
     }
 
     // Trees: a row along the street and two pairs on the side lawns. A crown

@@ -22,7 +22,8 @@ void drawGroundRect(const Rect& r, float y);
 // --- Reusable parts (section 4: one geometry, many instances) -------------
 
 void drawCinemaSeat();                                   // 0.6 m wide, faces +z
-void drawPosterStand(const Rgb& poster, const Rgb& accent);  // 2.6 m tall, faces +z
+void drawPosterStand(GLuint poster);                     // 2.6 m tall, faces +z
+void drawTexturedPanel(GLuint texture, float w, float h);  // a thin board showing an image, on y = 0
 void drawTree(int depth);                                // recursive branches, ~7 m
 void drawCar(const Rgb& paint);                          // 4.4 m long, faces +z
 void drawWindow(float w, float h);                       // origin at the bottom centre

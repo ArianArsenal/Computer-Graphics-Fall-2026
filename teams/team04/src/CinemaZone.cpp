@@ -26,6 +26,7 @@ class CinemaZone : public Zone {
 public:
     void init(Context& ctx) override {
         scene_ = makeScene(ctx.plot());
+        for (int i = 0; i < kPosterCount; ++i) scene_.posters[i] = ctx.loadTexture(kPosterFiles[i]);
 
         staticList_ = glGenLists(1);
         glNewList(staticList_, GL_COMPILE);

@@ -15,6 +15,7 @@ struct Scene {
     Layout layout;
     RevolvedMesh popcornBucket;  // on the kiosk roof
     RevolvedMesh popcornTop;
+    GLuint posters[kPosterCount] = {};  // loaded in init() (textures may only be made there)
 };
 
 Scene makeScene(const citylab::PlotInfo& plot);
@@ -26,10 +27,10 @@ void drawBuilding(const Layout& L);
 void drawGround(const Layout& L);
 void drawKiosk(const Scene& scene);
 void drawLandmark(const Layout& L);
-void drawBillboard(const Layout& L);
+void drawBillboard(const Scene& scene);
 void drawOpenAirCinema(const Layout& L);
 void drawParking(const Layout& L);
-void drawPlazaDetails(const Layout& L);
+void drawPlazaDetails(const Scene& scene);
 void drawLamps(const Layout& L, float glow);  // drawn every frame: they light up at night
 
 // Everything that never moves, in one call (it goes into a display list).

@@ -40,7 +40,22 @@ This folder belongs to your team alone. Do not change anything outside
 ## Sources and licences
 
 We made every part ourselves. The benches, flower beds and park lamps are
-`citylab::props` from the course SDK. No images or outside files are used.
+`citylab::props` from the course SDK.
+
+The film posters in `assets/posters/` are not ours. We resized them to
+256 × 384 px and show them on the poster stands and the billboard, as a
+cinema would, for this course project only.
+
+| File | Film | Source | Licence |
+|---|---|---|---|
+| `12-angry-men.jpg` | 12 Angry Men (1957) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:12_Angry_Men_(1957_film_poster).jpg) | Public domain |
+| `some-like-it-hot.jpg` | Some Like It Hot (1959) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Some_Like_It_Hot_(1959_poster).png) | Public domain |
+| `cinema-paradiso.jpg` | Cinema Paradiso (1988) | [Wikipedia](https://en.wikipedia.org/wiki/File:CinemaParadiso.jpg) | © the distributor; non-free, used under fair use |
+| `life-is-beautiful.jpg` | Life Is Beautiful (1997) | [Wikipedia](https://en.wikipedia.org/wiki/File:Vitaebella.jpg) | © the distributor; non-free, used under fair use |
+| `eternal-sunshine.jpg` | Eternal Sunshine of the Spotless Mind (2004) | [Wikipedia](https://en.wikipedia.org/wiki/File:Eternal_Sunshine_of_the_Spotless_Mind.png) | © Focus Features; non-free, used under fair use |
+| `the-departed.jpg` | The Departed (2006) | [Wikipedia](https://en.wikipedia.org/wiki/File:Departed234.jpg) | © Warner Bros.; non-free, used under fair use |
+| `interstellar.jpg` | Interstellar (2014) | [Wikipedia](https://en.wikipedia.org/wiki/File:Interstellar_film_poster.jpg) | © Paramount / Warner Bros.; non-free, used under fair use |
+| `avengers-doomsday.jpg` | Avengers: Doomsday (2026) | [Wikipedia](https://en.wikipedia.org/wiki/File:Avengers_Doomsday_poster.jpg) | © Marvel Studios; non-free, used under fair use |
 
 ---
 
