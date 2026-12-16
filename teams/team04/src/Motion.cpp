@@ -43,6 +43,15 @@ constexpr float kSearchTiltDeg = 20.0f;     // from straight up, towards the str
 constexpr float kBeamLength = 22.0f;        // ends at y ~ 34 m: inside the plot's 40 m
 constexpr float kBeamAlpha = 0.35f;
 
+// The film on the screens: a slideshow of the posters with crossfades.
+constexpr float kSlideSeconds = 6.0f;
+constexpr float kFadeSeconds = 1.0f;  // the last second of each slide fades into the next
+constexpr float kSlideZoom = 0.03f;   // each slide grows 3 % while it shows
+
+// The open-air screen, in the frame drawOpenAirCinema uses (Site.cpp).
+constexpr float kOpenAirScreenWidth = 13.0f, kOpenAirScreenHeight = 6.0f;
+constexpr float kOpenAirScreenBottom = 1.8f, kOpenAirScreenFront = 0.18f;
+
 constexpr int kPopcornCount = 150;
 constexpr unsigned kPopcornSeed = 4;     // the same burst after every F8
 constexpr float kBucketMouthY = 5.0f;   // the popcorn bucket on the kiosk roof
@@ -282,6 +291,33 @@ void drawSearchBeam(const glm::vec3& at, float yawDeg, float alpha) {
     glPopMatrix();
 }
 
+// A poster as one textured quad, w x h, standing on y = 0 and facing +z.
+// Unlike drawTexturedPanel it keeps the alpha of the colour, so it can fade.
+void drawPosterQuad(GLuint texture, float w, float h, float alpha) {
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glColor4f(1.0f, 1.0f, 1.0f, alpha);
+    glNormal3f(0.0f, 0.0f, 1.0f);
+    glBegin(GL_QUADS);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(-w / 2.0f, 0.0f, 0.0f);
+    glTexCoord2f(1.0f, 0.0f); glVertex3f(w / 2.0f, 0.0f, 0.0f);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(w / 2.0f, h, 0.0f);
+    glTexCoord2f(0.0f, 1.0f); glVertex3f(-w / 2.0f, h, 0.0f);
+    glEnd();
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glDisable(GL_TEXTURE_2D);
+}
+
+// One slide of the show, zoomed about its centre: T(c) S(k) T(-c).
+void drawSlide(GLuint poster, float h, float zoom, float alpha) {
+    glPushMatrix();
+    glTranslatef(0.0f, h / 2.0f, 0.0f);
+    glScalef(zoom, zoom, 1.0f);
+    glTranslatef(0.0f, -h / 2.0f, 0.0f);
+    drawPosterQuad(poster, h * 2.0f / 3.0f, h, alpha);
+    glPopMatrix();
+}
+
 // The drone's curve, its control polygons and control points (key P).
 void drawPath(const BezierPath& path) {
     constexpr int kSamples = 24;
@@ -324,6 +360,11 @@ void drawMotion(const Scene& scene, const MotionState& m, float night) {
     drawEntranceDoors(L, m.doors.value);
     drawSignBulbs(L, m.chaseStep);
     for (size_t i = 0; i < L.searchlights.size(); ++i) drawSearchlight(L.searchlights[i], m.searchYawDeg[i]);
+
+    glPushMatrix();  // the open-air screen plays the slideshow
+    glTranslatef(L.screen.x, kOpenAirScreenBottom, L.screen.z + kOpenAirScreenFront);
+    drawSlideshow(scene, m.time, kOpenAirScreenWidth - 0.2f, kOpenAirScreenHeight - 0.2f);
+    glPopMatrix();
     drawReel(L, m.reelDeg);
     drawBarrierArm(L, m.barrierDeg);
     drawValetCar(L, m);
@@ -341,6 +382,13 @@ void drawMotion(const Scene& scene, const MotionState& m, float night) {
         glPopMatrix();
     }
 
+    // The projector beam flickers a little: two sines of unrelated periods.
+    const float flicker = 1.0f + 0.15f * std::sin(43.0f * static_cast<float>(m.time)) +
+                          0.10f * std::sin(71.0f * static_cast<float>(m.time));
+    drawLightBeam({L.screen.x, 1.8f, L.projectorZ}, {L.screen.x, kOpenAirScreenBottom + kOpenAirScreenHeight / 2.0f,
+                                                     L.screen.z + kOpenAirScreenFront + 0.05f},
+                  kOpenAirScreenWidth / 2.0f - 0.2f, kOpenAirScreenHeight / 2.0f - 0.2f, (0.03f + 0.07f * night) * flicker);
+
     // The beams last: they are see-through, so everything solid must already
     // be in the depth buffer.
     const float beamAlpha = kBeamAlpha * night;
@@ -354,6 +402,62 @@ void drawMotion(const Scene& scene, const MotionState& m, float night) {
         for (size_t i = 0; i < L.searchlights.size(); ++i) drawSearchBeam(L.searchlights[i], m.searchYawDeg[i], beamAlpha);
         glPopAttrib();
     }
+}
+
+void drawSlideshow(const Scene& scene, double time, float screenW, float screenH) {
+    // Which slide shows and how far into it we are: slide k runs from
+    // k * T to (k + 1) * T; in its last second the next one fades in over it.
+    const double cycle = kSlideSeconds * kPosterCount;
+    const double t = std::fmod(time, cycle);
+    const int slide = static_cast<int>(t / kSlideSeconds);
+    const float local = static_cast<float>(t - slide * kSlideSeconds);  // 0 .. T
+    const int next = (slide + 1) % kPosterCount;
+    const float fade = easedProgress(local, kSlideSeconds - kFadeSeconds, kFadeSeconds);
+    const float imageH = screenH * 0.9f;
+    const float bottom = screenH * 0.05f;
+
+    glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT);
+    glDisable(GL_LIGHTING);  // a projected picture is as bright as its light
+    setColour({0.06f, 0.06f, 0.07f});
+    glBegin(GL_QUADS);  // the dark frame of the picture
+    glVertex3f(-screenW / 2.0f, 0.0f, 0.0f);
+    glVertex3f(screenW / 2.0f, 0.0f, 0.0f);
+    glVertex3f(screenW / 2.0f, screenH, 0.0f);
+    glVertex3f(-screenW / 2.0f, screenH, 0.0f);
+    glEnd();
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glTranslatef(0.0f, bottom, 0.01f);
+    drawSlide(scene.posters[slide], imageH, 1.0f + kSlideZoom * local / kSlideSeconds, 1.0f);
+    if (fade > 0.0f) {
+        glTranslatef(0.0f, 0.0f, 0.01f);  // in front of the slide it replaces
+        drawSlide(scene.posters[next], imageH, 1.0f, fade);
+    }
+    glPopAttrib();
+}
+
+void drawLightBeam(const glm::vec3& lens, const glm::vec3& target, float halfW, float halfH, float alpha) {
+    // A frustum from a small square at the lens to a w x h rectangle at the
+    // target, which faces +z (a screen). Additive and without depth writes,
+    // like the searchlights.
+    const glm::vec3 corners[4] = {{-halfW, -halfH, 0.0f}, {halfW, -halfH, 0.0f}, {halfW, halfH, 0.0f}, {-halfW, halfH, 0.0f}};
+    constexpr float kLens = 0.15f;
+    glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT);
+    glDisable(GL_LIGHTING);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+    glDepthMask(GL_FALSE);
+    glBegin(GL_QUAD_STRIP);
+    for (int k = 0; k <= 4; ++k) {
+        const glm::vec3& c = corners[k % 4];
+        glColor4f(0.95f, 0.95f, 1.0f, alpha);
+        glVertex3f(lens.x + c.x / halfW * kLens, lens.y + c.y / halfH * kLens, lens.z);
+        glColor4f(0.95f, 0.95f, 1.0f, alpha * 0.3f);
+        glVertex3f(target.x + c.x, target.y + c.y, target.z);
+    }
+    glEnd();
+    glPopAttrib();
 }
 
 }  // namespace team04

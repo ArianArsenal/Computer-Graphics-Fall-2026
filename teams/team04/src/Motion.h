@@ -59,6 +59,13 @@ struct MotionState {
 MotionState startMotion(const Scene& scene);
 void advanceMotion(MotionState& m, const Scene& scene, float dt);
 void onMotionKey(MotionState& m, int key);
+// A slideshow of the posters with crossfades, on a screen screenW x screenH
+// whose bottom centre is the origin and which faces +z.
+void drawSlideshow(const Scene& scene, double time, float screenW, float screenH);
+
+// A projector's beam from the lens to a screen (centre `target`, facing +z).
+void drawLightBeam(const glm::vec3& lens, const glm::vec3& target, float halfW, float halfH, float alpha);
+
 // night: 0 by day, 1 at night (the searchlights only show in the dark).
 void drawMotion(const Scene& scene, const MotionState& m, float night);
 

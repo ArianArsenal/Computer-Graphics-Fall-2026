@@ -57,6 +57,7 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     const float openAirCentreX = (L.openAirGround.x0 + L.openAirGround.x1) / 2.0f;
     L.screen = {openAirCentreX, 0.0f, -hd + 5.0f};
     L.firstRowZ = L.screen.z + 9.0f;
+    L.projectorZ = L.openAirGround.z1 - 3.5f;  // the lens on the booth's front (Site.cpp)
 
     // The parking: two rows of bays on either side of an aisle, behind a
     // barrier at the plaza.
