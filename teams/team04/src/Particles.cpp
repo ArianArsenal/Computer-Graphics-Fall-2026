@@ -83,15 +83,31 @@ void ParticleSystem::advance(float dt) {
 }
 
 void drawParticles(const ParticleSystem& system) {
+    // The 6 faces of a cube of half-size 1: the normal, then 4 corners.
+    static const float kFaces[6][5][3] = {
+        {{1, 0, 0}, {1, -1, -1}, {1, 1, -1}, {1, 1, 1}, {1, -1, 1}},
+        {{-1, 0, 0}, {-1, -1, 1}, {-1, 1, 1}, {-1, 1, -1}, {-1, -1, -1}},
+        {{0, 1, 0}, {-1, 1, -1}, {-1, 1, 1}, {1, 1, 1}, {1, 1, -1}},
+        {{0, -1, 0}, {-1, -1, 1}, {-1, -1, -1}, {1, -1, -1}, {1, -1, 1}},
+        {{0, 0, 1}, {-1, -1, 1}, {1, -1, 1}, {1, 1, 1}, {-1, 1, 1}},
+        {{0, 0, -1}, {1, -1, -1}, {-1, -1, -1}, {-1, 1, -1}, {1, 1, -1}}};
+
+    // All kernels in one glBegin/glEnd: each is a cube centred on its
+    // position, its corners computed here instead of with a matrix per
+    // kernel (150 push/translate/pop fewer every frame).
+    glBegin(GL_QUADS);
     for (const Particle& p : system.particles) {
-        const float size = kKernelSize + (kPoppedSize - kKernelSize) * smoothstep(p.age / kPopSeconds);
+        const float half = 0.5f * (kKernelSize + (kPoppedSize - kKernelSize) * smoothstep(p.age / kPopSeconds));
         const glm::vec3 c = glm::mix(kKernelColour, kPoppedColour, smoothstep(p.age / kWhitenSeconds));
         glColor3f(c.r, c.g, c.b);
-        glPushMatrix();
-        glTranslatef(p.position.x, p.position.y - size / 2.0f, p.position.z);
-        drawBlock(size, size, size);
-        glPopMatrix();
+        for (const auto& face : kFaces) {
+            glNormal3f(face[0][0], face[0][1], face[0][2]);
+            for (int k = 1; k <= 4; ++k)
+                glVertex3f(p.position.x + half * face[k][0], p.position.y + half * face[k][1],
+                           p.position.z + half * face[k][2]);
+        }
     }
+    glEnd();
 }
 
 }  // namespace team04
