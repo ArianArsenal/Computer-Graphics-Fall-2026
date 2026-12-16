@@ -9,7 +9,8 @@
 //     py tools\citylab.py check team04    the same checks the graders run
 //
 // Keys at the plot:
-//   O  open / close the entrance doors (eased; again mid-swing reverses)
+//   O  hold the entrance doors open / let them close (they also open by
+//      themselves when the visitor comes near; eased, a swing can reverse)
 //   P  show the drone's Bézier path with its control polygon
 //   M  marker on the hand-computed B(0.5) of the path's first segment
 //   L  display list off / on, to compare the draw time (F3)
@@ -36,9 +37,13 @@ public:
         scene_.craneBoomKeys = loadKeyframes(ctx.assetPath("assets/crane_keys.txt"));
         if (scene_.craneBoomKeys.size() < 2) ctx.log("assets/crane_keys.txt is missing or empty; the crane's boom stays still");
 
-        staticList_ = glGenLists(1);
+        staticList_ = glGenLists(2);
         glNewList(staticList_, GL_COMPILE);
         drawStaticScene(scene_);
+        glEndList();
+        interiorList_ = staticList_ + 1;  // drawn only when it can be seen
+        glNewList(interiorList_, GL_COMPILE);
+        drawInterior(scene_);
         glEndList();
 
         motion_ = startMotion(scene_);
@@ -46,13 +51,19 @@ public:
         ctx.log("Cinema Multiplex on plot " + ctx.plot().id);
     }
 
-    void update(const Frame& frame) override { advanceMotion(motion_, scene_, frame.dt); }
+    void update(const Frame& frame) override { advanceMotion(motion_, scene_, frame); }
 
     void draw(const Context& ctx) const override {
         if (useList_)
             glCallList(staticList_);
         else
             drawStaticScene(scene_);
+        if (motion_.interiorShown) {
+            if (useList_)
+                glCallList(interiorList_);
+            else
+                drawInterior(scene_);
+        }
         drawLamps(scene_.layout, 1.0f - ctx.frame().daylight);
         drawMotion(scene_, motion_, 1.0f - ctx.frame().daylight);
 
@@ -77,6 +88,7 @@ private:
     Scene scene_;
     MotionState motion_;
     GLuint staticList_ = 0;
+    GLuint interiorList_ = 0;
     bool useList_ = true;
     bool showMarker_ = false;
 };

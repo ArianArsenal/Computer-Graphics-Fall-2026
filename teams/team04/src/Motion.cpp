@@ -18,6 +18,9 @@ namespace {
 constexpr float kDoorsOpenDeg = 70.0f;
 constexpr float kDoorsSeconds = 1.5f;
 
+constexpr float kDoorSensorRange = 6.0f;  // metres from the doors
+constexpr float kCurtainSeconds = 3.0f;
+
 constexpr float kReelDegPerSecond = 36.0f;  // 6 turns a minute
 
 // The valet car's cycle. The barrier lifts before the car reaches it
@@ -86,6 +89,7 @@ void valetTimeline(float t, const Layout& L, float& carZ, float& barrierDeg) {
 MotionState startMotion(const Scene& scene) {
     MotionState m;
     m.doors.duration = kDoorsSeconds;
+    m.curtains.duration = kCurtainSeconds;
     m.valetZ = scene.layout.valetWaitZ;
     m.crane = craneAnglesAt(scene.craneBoomKeys, 0.0);
 
@@ -106,9 +110,35 @@ MotionState startMotion(const Scene& scene) {
     return m;
 }
 
-void advanceMotion(MotionState& m, const Scene& scene, float dt) {
+void advanceMotion(MotionState& m, const Scene& scene, const Frame& frame) {
+    const float dt = frame.dt;
+    const Layout& L = scene.layout;
     m.time += dt;
+
+    // The doors' sensor: open while the eye is near the entrance (or while
+    // held open with O). The Tween only gets a new target when the wish
+    // changes, so a door caught mid-swing turns back from where it is.
+    const glm::vec3 entrance = L.building + glm::vec3(0.0f, building::kPodiumHeight, building::kFrontZ);
+    const glm::vec3 eye = frame.cameraPosition;
+    const bool near = glm::length(glm::vec2(eye.x - entrance.x, eye.z - entrance.z)) < kDoorSensorRange && eye.y < 8.0f;
+    const bool wanted = m.doorsOpen || near;
+    if (wanted != m.doorsWanted) {
+        m.doorsWanted = wanted;
+        m.doors.retarget(wanted ? kDoorsOpenDeg : 0.0f);
+    }
     m.doors.advance(dt);
+
+    // The curtains: open while the eye is inside the hall.
+    const glm::vec3 local = eye - L.building;
+    const bool inHall = std::abs(local.x) < building::kWidth / 2.0f && local.z > -building::kFrontZ &&
+                        local.z < building::kHallFrontZ && local.y < building::kAuditoriumHeight;
+    if (inHall != m.inHall) {
+        m.inHall = inHall;
+        m.curtains.retarget(inHall ? 1.0f : 0.0f);
+    }
+    m.curtains.advance(dt);
+    m.interiorShown = interiorVisible(L, eye, m.doors.value);
+
     m.reelDeg = std::fmod(m.reelDeg + kReelDegPerSecond * dt, 360.0f);
 
     // The car faces -z, so driving forward makes z smaller. Its wheels turn
@@ -129,10 +159,7 @@ void advanceMotion(MotionState& m, const Scene& scene, float dt) {
 }
 
 void onMotionKey(MotionState& m, int key) {
-    if (key == 'o') {  // the doors: open or close, from wherever they are now
-        m.doorsOpen = !m.doorsOpen;
-        m.doors.retarget(m.doorsOpen ? kDoorsOpenDeg : 0.0f);
-    }
+    if (key == 'o') m.doorsOpen = !m.doorsOpen;  // hold the doors open (advanceMotion moves them)
     if (key == 'p') m.showPath = !m.showPath;
     if (key == 'm') m.showMidpoint = !m.showMidpoint;
 }
@@ -361,6 +388,8 @@ void drawMotion(const Scene& scene, const MotionState& m, float night) {
     drawSignBulbs(L, m.chaseStep);
     for (size_t i = 0; i < L.searchlights.size(); ++i) drawSearchlight(L.searchlights[i], m.searchYawDeg[i]);
 
+    if (m.interiorShown) drawHallShow(scene, m.time, m.curtains.value);
+
     glPushMatrix();  // the open-air screen plays the slideshow
     glTranslatef(L.screen.x, kOpenAirScreenBottom, L.screen.z + kOpenAirScreenFront);
     drawSlideshow(scene, m.time, kOpenAirScreenWidth - 0.2f, kOpenAirScreenHeight - 0.2f);
@@ -388,6 +417,8 @@ void drawMotion(const Scene& scene, const MotionState& m, float night) {
     drawLightBeam({L.screen.x, 1.8f, L.projectorZ}, {L.screen.x, kOpenAirScreenBottom + kOpenAirScreenHeight / 2.0f,
                                                      L.screen.z + kOpenAirScreenFront + 0.05f},
                   kOpenAirScreenWidth / 2.0f - 0.2f, kOpenAirScreenHeight / 2.0f - 0.2f, (0.03f + 0.07f * night) * flicker);
+
+    if (m.interiorShown && m.curtains.value > 0.02f) drawHallBeam(L, 0.05f * m.curtains.value * flicker);
 
     // The beams last: they are see-through, so everything solid must already
     // be in the depth buffer.

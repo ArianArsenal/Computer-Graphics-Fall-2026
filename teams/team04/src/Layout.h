@@ -108,6 +108,27 @@ constexpr float kDepth = kLobbyDepth + kAuditoriumDepth;
 constexpr float kFrontZ = kDepth / 2.0f;   // the facade, in the building's frame
 constexpr int kEntranceBayFirst = 4;       // bays 4 and 5 hold the doors
 constexpr int kEntranceBayLast = 5;
+
+// Inside: the lobby on the ground floor and one hall behind it.
+constexpr float kWall = 0.3f;                          // outer walls and the wall between lobby and hall
+constexpr float kHallFrontZ = kFrontZ - kLobbyDepth;   // the wall between them
+constexpr float kDoorGapHalf = 3.85f;                  // the opening in the front wall for the 4 doors
+constexpr float kHallDoorX0 = 16.5f, kHallDoorX1 = 19.5f, kHallDoorHeight = 3.2f;  // lobby -> hall
+constexpr float kCounterX = 17.5f;                     // ticket counter at -x, snack counter at +x
+constexpr float kTicketZ = 11.0f, kTicketLength = 7.0f;
+constexpr float kSnackZ = 11.5f, kSnackLength = 6.0f;
+constexpr float kColumnX = 7.0f, kColumnZ = 12.5f, kColumnRadius = 0.35f;
+
+// The hall: rows of seats on platforms that rise towards the lobby, a
+// centre aisle, and the screen on a stage at the back wall.
+constexpr int kHallRows = 8;
+constexpr int kSeatsPerHalfRow = 12;
+constexpr float kFirstRowZ = -8.0f, kRowDepth = 1.6f, kRowRise = 0.35f;  // a step < 0.4 m: walkable
+constexpr float kSeatPitch = 0.72f, kAisleHalf = 0.75f, kPlatformHalfWidth = 10.0f;
+constexpr float kStageFrontZ = -14.2f, kStageHeight = 0.8f, kStageHalfWidth = 15.0f;
+constexpr float kScreenBottom = kStageHeight + 0.6f;  // above the hall floor
+constexpr float kScreenWidth = 18.0f, kScreenHeight = 8.0f, kScreenZ = -16.45f;
+inline float rowZ(int row) { return kFirstRowZ + row * kRowDepth; }
 }  // namespace building
 
 struct Layout {

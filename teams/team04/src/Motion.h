@@ -18,9 +18,16 @@ namespace team04 {
 struct MotionState {
     double time = 0.0;  // seconds since the zone started or F8
 
-    // Entrance doors: key O opens and closes them, eased.
+    // Entrance doors: they open by themselves when the visitor comes near
+    // (or with key O), eased.
     Tween doors;  // opening angle in degrees, 0 = closed
-    bool doorsOpen = false;
+    bool doorsOpen = false;     // held open with key O
+    bool doorsWanted = false;   // the target they are moving to: open or closed
+
+    // The hall's curtains open while the visitor is in the hall.
+    Tween curtains;  // 0 = closed, 1 = open
+    bool inHall = false;
+    bool interiorShown = false;  // the lobby and hall can be seen this frame
 
     // The film reel on the landmark turns slowly.
     float reelDeg = 0.0f;
@@ -57,15 +64,8 @@ struct MotionState {
 };
 
 MotionState startMotion(const Scene& scene);
-void advanceMotion(MotionState& m, const Scene& scene, float dt);
+void advanceMotion(MotionState& m, const Scene& scene, const citylab::Frame& frame);
 void onMotionKey(MotionState& m, int key);
-// A slideshow of the posters with crossfades, on a screen screenW x screenH
-// whose bottom centre is the origin and which faces +z.
-void drawSlideshow(const Scene& scene, double time, float screenW, float screenH);
-
-// A projector's beam from the lens to a screen (centre `target`, facing +z).
-void drawLightBeam(const glm::vec3& lens, const glm::vec3& target, float halfW, float halfH, float alpha);
-
 // night: 0 by day, 1 at night (the searchlights only show in the dark).
 void drawMotion(const Scene& scene, const MotionState& m, float night);
 

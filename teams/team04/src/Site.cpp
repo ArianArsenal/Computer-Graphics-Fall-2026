@@ -546,9 +546,55 @@ void addBox(Context& ctx, float cx, float cz, float sx, float sz, float height) 
 
 }  // namespace
 
+// The building, which can now be walked into: its floor and steps, its
+// walls with the openings, and the furniture inside. In the building's frame,
+// moved by T_b (a translation, so only its x and z are added).
+void addBuildingColliders(Context& ctx, const Layout& L) {
+    using namespace building;
+    const float bx = L.building.x, bz = L.building.z;
+    const float top = kPodiumHeight + kAuditoriumHeight;
+    auto box = [&](float x0, float z0, float x1, float z1, float height) {
+        ctx.addCollider({bx + x0, 0.0f, bz + z0}, {bx + x1, height, bz + z1});
+    };
+    const float hw = kWidth / 2.0f;
+
+    box(-hw - 0.5f, -kFrontZ - 0.5f, hw + 0.5f, kFrontZ + 0.5f, kPodiumHeight);  // the podium is the floor
+    for (int k = 0; k < 3; ++k)  // the entrance steps, 0.2 m each
+        box(-5.0f, kFrontZ + 0.5f + 0.5f * k, 5.0f, kFrontZ + 1.0f + 0.5f * k, kPodiumHeight - 0.2f * k);
+
+    box(-hw, kFrontZ - kWall, -kDoorGapHalf, kFrontZ + 0.2f, top);  // front wall, either side of the doors
+    box(kDoorGapHalf, kFrontZ - kWall, hw, kFrontZ + 0.2f, top);
+    box(-hw, -kFrontZ, -hw + kWall, kFrontZ, top);  // side walls
+    box(hw - kWall, -kFrontZ, hw, kFrontZ, top);
+    box(-hw, -kFrontZ, hw, -kFrontZ + kWall, top);  // back wall
+    box(-hw, kHallFrontZ - kWall, kHallDoorX0, kHallFrontZ, top);  // lobby / hall, with the doorway
+    box(kHallDoorX1, kHallFrontZ - kWall, hw, kHallFrontZ, top);
+
+    // The lobby: counters and columns.
+    box(-kCounterX - 0.7f, kTicketZ - kTicketLength / 2.0f, -kCounterX + 0.7f, kTicketZ + kTicketLength / 2.0f, 1.8f);
+    box(kCounterX - 0.7f, kSnackZ - kSnackLength / 2.0f, kCounterX + 0.7f, kSnackZ + kSnackLength / 2.0f, 1.8f);
+    for (float side : {-1.0f, 1.0f})
+        box(side * kColumnX - kColumnRadius, kColumnZ - kColumnRadius, side * kColumnX + kColumnRadius,
+            kColumnZ + kColumnRadius, top);
+
+    // The hall: the stage, the platforms (each a walkable step up), and the
+    // seats, which leave the centre aisle free for climbing the rows.
+    box(-kStageHalfWidth, -kFrontZ, kStageHalfWidth, kStageFrontZ, kPodiumHeight + kStageHeight);
+    for (int row = 0; row < kHallRows; ++row) {
+        const float z = rowZ(row);
+        const float floor = kPodiumHeight + row * kRowRise;
+        if (row > 0) {
+            const float z1 = row == kHallRows - 1 ? kHallFrontZ - kWall : z + kRowDepth / 2.0f;
+            box(-kPlatformHalfWidth, z - kRowDepth / 2.0f, kPlatformHalfWidth, z1, floor);
+        }
+        const float seatsEnd = kAisleHalf + kSeatsPerHalfRow * kSeatPitch;
+        box(-seatsEnd, z - 0.35f, -kAisleHalf, z + 0.3f, floor + 1.0f);
+        box(kAisleHalf, z - 0.35f, seatsEnd, z + 0.3f, floor + 1.0f);
+    }
+}
+
 void addColliders(Context& ctx, const Layout& L) {
-    addBox(ctx, L.building.x, L.building.z, building::kWidth + 1.0f, building::kDepth + 1.0f,
-           building::kPodiumHeight + building::kAuditoriumHeight);
+    addBuildingColliders(ctx, L);
     addBox(ctx, L.kiosk.x, L.kiosk.z, 3.4f, 4.4f, 3.2f);  // turned by 90 degrees
     addBox(ctx, L.landmark.x, L.landmark.z, 3.0f, 3.0f, 8.0f);
     for (float side : {-1.0f, 1.0f}) addBox(ctx, L.billboard.x + side * 2.5f, L.billboard.z, 0.3f, 0.3f, 3.0f);
