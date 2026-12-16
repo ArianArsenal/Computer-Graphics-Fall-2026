@@ -67,12 +67,12 @@ struct Spot {
 
 // The film posters, as image files in assets/posters/ (sources in README.md).
 enum Poster {
-    kTwelveAngryMen, kSomeLikeItHot, kCinemaParadiso, kLifeIsBeautiful,
+    kTwelveAngryMen, kTheKid, kCinemaParadiso, kChildrenOfHeaven,
     kEternalSunshine, kTheDeparted, kInterstellar, kAvengersDoomsday, kPosterCount
 };
 constexpr const char* kPosterFiles[kPosterCount] = {
-    "assets/posters/12-angry-men.jpg",      "assets/posters/some-like-it-hot.jpg",
-    "assets/posters/cinema-paradiso.jpg",   "assets/posters/life-is-beautiful.jpg",
+    "assets/posters/12-angry-men.jpg",      "assets/posters/the-kid.jpg",
+    "assets/posters/cinema-paradiso.jpg",   "assets/posters/children-of-heaven.jpg",
     "assets/posters/eternal-sunshine.jpg",  "assets/posters/the-departed.jpg",
     "assets/posters/interstellar.jpg",      "assets/posters/avengers-doomsday.jpg"};
 

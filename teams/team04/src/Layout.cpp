@@ -94,7 +94,7 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     // Film posters on both sides of the carpet, turned to face it: the
     // classics on the left, the newer films on the right, ending with the
     // film that is coming soon.
-    const Poster leftPosters[] = {kTwelveAngryMen, kSomeLikeItHot, kCinemaParadiso, kLifeIsBeautiful};
+    const Poster leftPosters[] = {kTwelveAngryMen, kTheKid, kCinemaParadiso, kChildrenOfHeaven};
     const Poster rightPosters[] = {kEternalSunshine, kTheDeparted, kInterstellar, kAvengersDoomsday};
     for (int i = 0; i < 4; ++i) {
         const float z = 4.0f + 9.0f * i;
