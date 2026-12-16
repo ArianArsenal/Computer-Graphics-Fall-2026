@@ -93,23 +93,14 @@ void drawDoor() {
     glPopMatrix();
 }
 
-void drawMarqueeSign() {
+void drawMarqueeSign(GLuint lettering) {
     constexpr float kSignWidth = 8.0f;
-    constexpr int kLetters = 6;  // C I N E M A
     constexpr int kBulbs = 12;
     setColour(colour::kFrame);
     drawBlock(kSignWidth, 1.5f, 0.3f);
-    setColour(colour::kStripeWhite);
     glPushMatrix();
     glTranslatef(0.0f, 0.15f, 0.16f);
-    drawBlock(kSignWidth - 0.6f, 1.2f, 0.02f);
-    setColour(colour::kStripeRed);
-    for (int i = 0; i < kLetters; ++i) {  // the letters, as blocks
-        glPushMatrix();
-        glTranslatef((i - (kLetters - 1) / 2.0f) * 1.05f, 0.2f, 0.02f);
-        drawBlock(0.7f, 0.8f, 0.02f);
-        glPopMatrix();
-    }
+    drawTexturedPanel(lettering, kSignWidth - 0.6f, 1.2f);  // CINEMA | سینما
     glPopMatrix();
     setColour(colour::kBulb);
     for (int i = 0; i < kBulbs; ++i) {  // a row of bulbs on top
@@ -120,7 +111,7 @@ void drawMarqueeSign() {
     }
 }
 
-void drawEntrance() {
+void drawEntrance(GLuint marquee) {
     const float entranceWidth = (kEntranceBayLast - kEntranceBayFirst + 1) * kBayWidth;
 
     // Glass above the doors, and the frame between them.
@@ -167,7 +158,7 @@ void drawEntrance() {
     glPushMatrix();
     glTranslatef(0.0f, 4.65f, 4.4f);
     glRotatef(-12.0f, 1.0f, 0.0f, 0.0f);
-    drawMarqueeSign();
+    drawMarqueeSign(marquee);
     glPopMatrix();
 }
 
@@ -214,18 +205,17 @@ void drawLobbyRoof() {
 }
 
 // The tall sign on the corner of the facade, standing out towards the street.
-void drawBladeSign() {
-    constexpr int kLetters = 6;
+void drawBladeSign(GLuint lettering) {
     constexpr float kBladeHeight = 13.0f;
     glPushMatrix();
     glTranslatef(-kWidth / 2.0f + 1.5f, 5.0f, kFrontZ + 1.3f);
     setColour(colour::kFrame);
     drawBlock(0.5f, kBladeHeight, 2.4f);
-    setColour(colour::kBulb);
-    for (int i = 0; i < kLetters; ++i) {
+    for (float side : {-1.0f, 1.0f}) {  // C I N E M A down both faces
         glPushMatrix();
-        glTranslatef(0.0f, kBladeHeight - 2.0f - i * 2.0f, 0.0f);
-        drawBlock(0.7f, 1.5f, 1.6f);
+        glTranslatef(side * 0.27f, 0.5f, 0.0f);
+        glRotatef(side * 90.0f, 0.0f, 1.0f, 0.0f);  // the panel's +z face turns to +-x
+        drawTexturedPanel(lettering, 1.8f, kBladeHeight - 1.0f);
         glPopMatrix();
     }
     glTranslatef(0.0f, kBladeHeight + 0.5f, 0.0f);
@@ -235,7 +225,8 @@ void drawBladeSign() {
 
 }  // namespace
 
-void drawBuilding(const Layout& L) {
+void drawBuilding(const Scene& scene) {
+    const Layout& L = scene.layout;
     glPushMatrix();
     glTranslatef(L.building.x, L.building.y, L.building.z);  // T_b
 
@@ -250,11 +241,11 @@ void drawBuilding(const Layout& L) {
         glPopMatrix();
     }
     drawLobbyRoof();
-    drawBladeSign();
+    drawBladeSign(scene.signs[kSignBlade]);
 
     glPushMatrix();
     glTranslatef(0.0f, kPodiumHeight, kFrontZ);  // T_e
-    drawEntrance();
+    drawEntrance(scene.signs[kSignMarquee]);
     glPopMatrix();
 
     glPopMatrix();

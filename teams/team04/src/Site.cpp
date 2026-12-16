@@ -250,12 +250,8 @@ void drawBillboard(const Scene& scene) {
     glTranslatef(-2.0f, 0.0f, 0.02f);
     drawTexturedPanel(scene.posters[kAvengersDoomsday], 2.07f, 3.1f);  // the coming film, 2:3
     glPopMatrix();
-    setColour(colour::kBulb);
-    glTranslatef(1.2f, 2.2f, 0.02f);
-    drawBlock(3.6f, 0.5f, 0.02f);  // the release date strip
-    setColour(colour::kStripeRed);
-    glTranslatef(0.0f, -1.6f, 0.0f);
-    drawBlock(3.0f, 1.2f, 0.02f);  // "coming soon"
+    glTranslatef(1.2f, 0.15f, 0.02f);
+    drawTexturedPanel(scene.signs[kSignComingSoon], 4.0f, 2.8f);  // "coming soon" and the release date
     glPopMatrix();
 
     glPopMatrix();
@@ -462,7 +458,7 @@ void drawLamps(const Layout& L, float glow) {
 void drawStaticScene(const Scene& scene) {
     const Layout& L = scene.layout;
     drawGround(L);
-    drawBuilding(L);
+    drawBuilding(scene);
     drawKiosk(scene);
     drawLandmark(L);
     drawBillboard(scene);

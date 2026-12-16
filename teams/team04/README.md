@@ -57,6 +57,9 @@ cinema would, for this course project only.
 | `interstellar.jpg` | Interstellar (2014) | [Wikipedia](https://en.wikipedia.org/wiki/File:Interstellar_film_poster.jpg) | © Paramount / Warner Bros.; non-free, used under fair use |
 | `avengers-doomsday.jpg` | Avengers: Doomsday (2026) | [Wikipedia](https://en.wikipedia.org/wiki/File:Avengers_Doomsday_poster.jpg) | © Marvel Studios; non-free, used under fair use |
 
+The sign lettering in `assets/signs/` (`coming-soon.png`, `marquee.png`,
+`blade.png`) is our own, drawn with a small script.
+
 ---
 
 # Phase 1 report · Build the Plot

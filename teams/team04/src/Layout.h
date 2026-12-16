@@ -76,6 +76,11 @@ constexpr const char* kPosterFiles[kPosterCount] = {
     "assets/posters/eternal-sunshine.jpg",  "assets/posters/the-departed.jpg",
     "assets/posters/interstellar.jpg",      "assets/posters/avengers-doomsday.jpg"};
 
+// Lettering for the signs, as our own images in assets/signs/.
+enum Sign { kSignComingSoon, kSignMarquee, kSignBlade, kSignCount };
+constexpr const char* kSignFiles[kSignCount] = {
+    "assets/signs/coming-soon.png", "assets/signs/marquee.png", "assets/signs/blade.png"};
+
 // A movie poster stand: where it stands and which film it shows.
 struct PosterSpot {
     Spot spot;

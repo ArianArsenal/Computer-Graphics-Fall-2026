@@ -18,6 +18,7 @@ struct Scene {
     RevolvedMesh popcornBucket;  // on the kiosk roof
     RevolvedMesh popcornTop;
     GLuint posters[kPosterCount] = {};  // loaded in init() (textures may only be made there)
+    GLuint signs[kSignCount] = {};      // the signs' lettering, also loaded in init()
     BezierPath dronePath;               // the camera drone's loop
     std::vector<Keyframe> craneBoomKeys;  // read from assets/crane_keys.txt in init()
 };
@@ -25,7 +26,7 @@ struct Scene {
 Scene makeScene(const citylab::PlotInfo& plot);
 
 // Building.cpp: the cinema, a hierarchy of local frames (section 6).
-void drawBuilding(const Layout& L);
+void drawBuilding(const Scene& scene);
 void drawEntranceDoors(const Layout& L, float openDeg);  // moving: drawn every frame
 
 // Site.cpp: the ground and everything else on the plot.
