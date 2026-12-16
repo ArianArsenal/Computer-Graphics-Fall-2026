@@ -16,6 +16,7 @@ namespace {
 constexpr float kLawnY = 0.01f;
 constexpr float kSurfaceY = 0.02f;
 constexpr float kMarkingY = 0.03f;
+constexpr float kDrivewayY = 0.035f;  // above the plaza bands it crosses
 constexpr float kCarpetY = 0.04f;
 constexpr float kCarpetEdgeY = 0.05f;
 }  // namespace
@@ -27,6 +28,7 @@ Scene makeScene(const PlotInfo& plot) {
     scene.popcornBucket = makeRevolvedMesh({{0.0f, 0.0f}, {0.33f, 0.0f}, {0.5f, 0.9f}, {0.54f, 0.95f}, {0.0f, 0.95f}}, 14);
     scene.popcornTop = makeRevolvedMesh(
         {{0.0f, 0.9f}, {0.5f, 0.92f}, {0.5f, 1.04f}, {0.42f, 1.16f}, {0.26f, 1.26f}, {0.0f, 1.3f}}, 14);
+    scene.dronePath = BezierPath::catmullRomLoop(scene.layout.droneWaypoints);
     return scene;
 }
 
@@ -45,6 +47,7 @@ void drawGround(const Layout& L) {
     drawGroundRect(L.openAirGround, kSurfaceY);
     setColour(colour::kAsphalt);
     drawGroundRect(L.parking, kSurfaceY);
+    drawGroundRect(L.driveway, kDrivewayY);
 
     setColour(colour::kPavingBand);
     for (float z : L.plazaBandsZ) drawGroundRect({L.plaza.x0, z - 0.2f, L.plaza.x1, z + 0.2f}, kMarkingY);
@@ -165,26 +168,7 @@ void drawLandmark(const Layout& L) {
 
     const float hubY = 0.95f + kPostHeight;
     glPushMatrix();
-    glTranslatef(0.0f, hubY, 0.0f);  // the reel's centre; the reel faces the street
-
-    setColour(colour::kFilm);
-    glPushMatrix();
-    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);  // the torus lies in xz; stand it up in xy
-    shapes::torus(kReelRadius, 0.25f, 24, 8);
-    glPopMatrix();
-
-    setColour(colour::kMetal);
-    for (int k = 0; k < kReelSpokes; ++k) {  // spokes, turned about the reel's axis (z)
-        glPushMatrix();
-        glRotatef(360.0f / kReelSpokes * k, 0.0f, 0.0f, 1.0f);
-        drawBlock(0.35f, kReelRadius, 0.2f);
-        glPopMatrix();
-    }
-    glPushMatrix();
-    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);  // hub: a cylinder along z
-    glTranslatef(0.0f, -0.35f, 0.0f);
-    shapes::cylinder(0.6f, 0.7f, 12);
-    glPopMatrix();
+    glTranslatef(0.0f, hubY, 0.0f);  // the reel's centre; the reel itself turns (drawReel)
 
     // The film strip hangs from the rim down to the ground, frame by frame.
     // Frame i runs from point i+1 up to point i, tilted to follow the strip.
@@ -203,6 +187,33 @@ void drawLandmark(const Layout& L) {
         drawBlock(0.6f, frameLength * 0.6f, 0.02f);  // the picture in the frame
         glPopMatrix();
     }
+    glPopMatrix();
+
+    glPopMatrix();
+}
+
+void drawReel(const Layout& L, float angleDeg) {
+    glPushMatrix();
+    glTranslatef(L.landmark.x, L.landmark.y + 0.95f + kPostHeight, L.landmark.z);  // the hub
+    glRotatef(angleDeg, 0.0f, 0.0f, 1.0f);  // the reel turns about its axle (z), facing the street
+
+    setColour(colour::kFilm);
+    glPushMatrix();
+    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);  // the torus lies in xz; stand it up in xy
+    shapes::torus(kReelRadius, 0.25f, 24, 8);
+    glPopMatrix();
+
+    setColour(colour::kMetal);
+    for (int k = 0; k < kReelSpokes; ++k) {  // spokes, turned about the reel's axis (z)
+        glPushMatrix();
+        glRotatef(360.0f / kReelSpokes * k, 0.0f, 0.0f, 1.0f);
+        drawBlock(0.35f, kReelRadius, 0.2f);
+        glPopMatrix();
+    }
+    glPushMatrix();
+    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);  // hub: a cylinder along z
+    glTranslatef(0.0f, -0.35f, 0.0f);
+    shapes::cylinder(0.6f, 0.7f, 12);
     glPopMatrix();
 
     glPopMatrix();
@@ -342,7 +353,6 @@ void drawOpenAirCinema(const Layout& L) {
 
 namespace {
 constexpr float kBarrierLength = 5.6f;
-constexpr float kBarrierRaiseDeg = 70.0f;
 constexpr int kBarrierStripes = 7;
 }  // namespace
 
@@ -376,15 +386,18 @@ void drawParking(const Layout& L) {
     glTranslatef(postX, 0.0f, L.barrierZ);
     drawBlock(0.35f, 1.1f, 0.35f);
     glPopMatrix();
+}
 
-    // The barrier arm, raised. In its own frame the arm lies along x, centred
-    // on the origin; its pivot is the end at the post, p = (len/2, 0.06, 0).
+void drawBarrierArm(const Layout& L, float raiseDeg) {
+    // In its own frame the arm lies along x, centred on the origin; its pivot
+    // is the end at the post, p = (len/2, 0.06, 0).
+    const float postX = L.parkingAisleX + 3.0f;
     glPushMatrix();
     glTranslatef(postX - kBarrierLength / 2.0f, 1.0f, L.barrierZ);
     const glm::vec3 pivot{kBarrierLength / 2.0f, 0.06f, 0.0f};
-    glTranslatef(pivot.x, pivot.y, pivot.z);          // T(p)
-    glRotatef(-kBarrierRaiseDeg, 0.0f, 0.0f, 1.0f);   // R: the free end (-x) goes up
-    glTranslatef(-pivot.x, -pivot.y, -pivot.z);       // T(-p)
+    glTranslatef(pivot.x, pivot.y, pivot.z);         // T(p)
+    glRotatef(-raiseDeg, 0.0f, 0.0f, 1.0f);          // R: the free end (-x) goes up
+    glTranslatef(-pivot.x, -pivot.y, -pivot.z);      // T(-p)
     for (int s = 0; s < kBarrierStripes; ++s) {
         setColour(s % 2 == 0 ? colour::kStripeRed : colour::kStripeWhite);
         glPushMatrix();

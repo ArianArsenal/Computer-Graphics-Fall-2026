@@ -137,11 +137,11 @@ void drawTree(int depth) { drawBranch(depth, kTrunkLength, kTrunkRadius); }
 namespace {
 constexpr float kCarLength = 4.4f;
 constexpr float kCarWidth = 1.8f;
-constexpr float kWheelRadius = 0.33f;
+constexpr float kWheelRadius = kCarWheelRadius;
 constexpr float kWheelWidth = 0.24f;
 }  // namespace
 
-void drawCar(const Rgb& paint) {
+void drawCar(const Rgb& paint, float wheelDeg) {
     setColour(paint);
     glPushMatrix();
     glTranslatef(0.0f, 0.3f, 0.0f);
@@ -159,8 +159,13 @@ void drawCar(const Rgb& paint) {
             glPushMatrix();
             glTranslatef(sx * (kCarWidth / 2.0f - 0.05f), kWheelRadius, sz * 1.4f);
             glRotatef(90.0f, 0.0f, 0.0f, 1.0f);           // the wheel's axis along x
+            glRotatef(wheelDeg, 0.0f, 1.0f, 0.0f);         // rolling: a turn about the axle
             glTranslatef(0.0f, -kWheelWidth / 2.0f, 0.0f);  // centre it on the axle
+            setColour(colour::kFrame);
             shapes::cylinder(kWheelRadius, kWheelWidth, 10, true);
+            setColour(colour::kMetal);
+            glTranslatef(0.0f, -0.01f, 0.0f);
+            drawBlock(kWheelRadius * 1.5f, kWheelWidth + 0.02f, 0.08f);  // a bar across the hub shows the turning
             glPopMatrix();
         }
     }

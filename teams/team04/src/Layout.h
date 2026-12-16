@@ -110,7 +110,7 @@ struct Layout {
     float halfDepth = 50.0f;
 
     // Ground surfaces.
-    Rect plaza{}, gateApron{}, carpet{}, openAirGround{}, parking{};
+    Rect plaza{}, gateApron{}, carpet{}, openAirGround{}, parking{}, driveway{};
     std::vector<float> plazaBandsZ;  // darker paving bands across the plaza
     std::vector<Rect> lawnIslands;   // planted squares in the plaza
 
@@ -130,6 +130,10 @@ struct Layout {
     float parkingAisleX = 0.0f, barrierZ = 0.0f;
     float bayFirstZ = 0.0f, baySpacing = 3.0f;
     int bays = 11;
+    float valetWaitZ = 0.0f, valetParkZ = 0.0f;  // where the valet car waits and where it stops
+
+    // The camera drone's path: the points it flies through (a closed loop).
+    std::vector<glm::vec3> droneWaypoints;
 
     // Instances of the reusable parts.
     std::vector<Spot> trees, lamps, benches, flowerBeds;

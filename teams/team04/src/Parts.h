@@ -25,7 +25,8 @@ void drawCinemaSeat();                                   // 0.6 m wide, faces +z
 void drawPosterStand(GLuint poster);                     // 2.6 m tall, faces +z
 void drawTexturedPanel(GLuint texture, float w, float h);  // a thin board showing an image, on y = 0
 void drawTree(int depth);                                // recursive branches, ~7 m
-void drawCar(const Rgb& paint);                          // 4.4 m long, faces +z
+constexpr float kCarWheelRadius = 0.33f;
+void drawCar(const Rgb& paint, float wheelDeg = 0.0f);   // 4.4 m long, faces +z; wheels turned by wheelDeg
 void drawWindow(float w, float h);                       // origin at the bottom centre
 
 // --- Handmade shapes (section 5: vertex by vertex) -------------------------

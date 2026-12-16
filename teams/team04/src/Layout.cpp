@@ -62,6 +62,19 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     L.parkingAisleX = (L.parking.x0 + L.parking.x1) / 2.0f;
     L.barrierZ = L.parking.z1 - 1.0f;
     L.bayFirstZ = -hd + 5.0f;
+    // A short driveway from the plaza to the barrier; the valet car waits on
+    // it and drives down the aisle to the far end.
+    L.driveway = {L.parkingAisleX - 2.6f, L.parking.z1, L.parkingAisleX + 2.6f, L.barrierZ + 10.0f};
+    L.valetWaitZ = L.barrierZ + 6.0f;
+    L.valetParkZ = L.bayFirstZ + 7.0f;
+
+    // The drone's loop: over the front of the plaza, along the right, over
+    // the building and back along the left. Heights clear the building
+    // (16.6 m) and the blade sign (18.5 m).
+    L.droneWaypoints = {{0.0f, 16.0f, hd - 12.0f},          {hw - 18.0f, 15.0f, hd - 22.0f},
+                        {hw - 14.0f, 19.0f, 2.0f},           {12.0f, 24.0f, L.building.z + 7.0f},
+                        {-12.0f, 24.0f, L.building.z + 7.0f}, {-(hw - 14.0f), 21.0f, 2.0f},
+                        {-(hw - 18.0f), 15.0f, hd - 22.0f}};
 
     // Cars: which bays are taken. Left row faces +x, right row faces -x.
     const Rgb paints[] = {{0.75f, 0.10f, 0.10f}, {0.15f, 0.25f, 0.60f}, {0.90f, 0.90f, 0.88f},

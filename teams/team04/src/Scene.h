@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Bezier.h"
 #include "Layout.h"
 #include "Parts.h"
 
@@ -16,12 +17,14 @@ struct Scene {
     RevolvedMesh popcornBucket;  // on the kiosk roof
     RevolvedMesh popcornTop;
     GLuint posters[kPosterCount] = {};  // loaded in init() (textures may only be made there)
+    BezierPath dronePath;               // the camera drone's loop
 };
 
 Scene makeScene(const citylab::PlotInfo& plot);
 
 // Building.cpp: the cinema, a hierarchy of local frames (section 6).
 void drawBuilding(const Layout& L);
+void drawEntranceDoors(const Layout& L, float openDeg);  // moving: drawn every frame
 
 // Site.cpp: the ground and everything else on the plot.
 void drawGround(const Layout& L);
@@ -32,6 +35,8 @@ void drawOpenAirCinema(const Layout& L);
 void drawParking(const Layout& L);
 void drawPlazaDetails(const Scene& scene);
 void drawLamps(const Layout& L, float glow);  // drawn every frame: they light up at night
+void drawReel(const Layout& L, float angleDeg);        // moving: the landmark's reel
+void drawBarrierArm(const Layout& L, float raiseDeg);  // moving: the car-park barrier
 
 // Everything that never moves, in one call (it goes into a display list).
 void drawStaticScene(const Scene& scene);

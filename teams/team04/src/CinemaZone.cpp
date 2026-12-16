@@ -1,16 +1,21 @@
 // team04 - Cinema Multiplex
 //
 // The zone the city calls. init() works out the plan and records everything
-// that never moves in a display list; draw() only draws.
+// that never moves in a display list. update() moves the moving parts
+// forward with frame.dt; draw() only draws (the list, then the moving parts
+// from their state). reset() (F8) puts every motion back to its start.
 //
 //     py tools\citylab.py run team04      build and walk straight to the plot
 //     py tools\citylab.py check team04    the same checks the graders run
 //
-// Keys at the plot: L switches the display list off and on, to compare the
-// draw time (F3) with and without it. V shows a marker on a canopy vertex
-// whose plot position we computed by hand (README.md, "Hand calculation").
+// Keys at the plot:
+//   O  open / close the entrance doors (eased; again mid-swing reverses)
+//   P  show the drone's Bézier path with its control polygon
+//   M  marker on the hand-computed B(0.5) of the path's first segment
+//   L  display list off / on, to compare the draw time (F3)
+//   V  marker on the hand-computed canopy vertex (phase 1)
 
-#include "Scene.h"
+#include "Motion.h"
 
 namespace team04 {
 
@@ -33,9 +38,12 @@ public:
         drawStaticScene(scene_);
         glEndList();
 
+        motion_ = startMotion(scene_);
         addColliders(ctx, scene_.layout);
         ctx.log("Cinema Multiplex on plot " + ctx.plot().id);
     }
+
+    void update(const Frame& frame) override { advanceMotion(motion_, scene_, frame.dt); }
 
     void draw(const Context& ctx) const override {
         if (useList_)
@@ -43,6 +51,7 @@ public:
         else
             drawStaticScene(scene_);
         drawLamps(scene_.layout, 1.0f - ctx.frame().daylight);
+        drawMotion(scene_, motion_);
 
         if (showMarker_) {
             glColor3f(1.0f, 0.0f, 1.0f);
@@ -53,13 +62,17 @@ public:
         }
     }
 
+    void reset() override { motion_ = startMotion(scene_); }
+
     void onKey(int key) override {
         if (key == 'l') useList_ = !useList_;
         if (key == 'v') showMarker_ = !showMarker_;
+        onMotionKey(motion_, key);
     }
 
 private:
     Scene scene_;
+    MotionState motion_;
     GLuint staticList_ = 0;
     bool useList_ = true;
     bool showMarker_ = false;

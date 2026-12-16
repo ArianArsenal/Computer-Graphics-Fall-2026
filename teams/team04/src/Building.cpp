@@ -9,7 +9,8 @@
 //       │   ├── floor slab, wall, pilasters
 //       │   └── window w    T_w  (its bay on the facade)
 //       └── entrance        T_e  (the doors on the facade)
-//           ├── door d      (door 1 turned about its hinge: T(p) R T(-p))
+//           ├── door d      (drawn every frame by drawEntranceDoors: it
+//           │                turns about its hinge, T(p) R(angle(t)) T(-p))
 //           ├── steps, ramp
 //           └── canopy      (handmade arc) and the marquee sign
 //
@@ -38,8 +39,6 @@ constexpr float kDoorWidth = 1.8f;
 constexpr float kDoorHeight = 2.95f;
 constexpr float kDoorPitch = 1.9f;
 constexpr int kDoors = 4;
-constexpr int kOpenDoor = 1;            // the door that stands open
-constexpr float kDoorOpenDeg = -70.0f;  // about y; negative swings it out towards the street
 
 constexpr int kFinsPerSide = 6;
 
@@ -139,21 +138,6 @@ void drawEntrance() {
         glPushMatrix();
         glTranslatef((k - kDoors / 2.0f) * kDoorPitch, 0.0f, 0.1f);
         drawBlock(0.12f, kDoorHeight, 0.15f);  // door post
-        glPopMatrix();
-    }
-
-    // The doors. One stands open: it turns about its hinge, the point
-    // p = (-kDoorWidth/2, 0, 0) on its left edge in the door's own frame.
-    for (int d = 0; d < kDoors; ++d) {
-        glPushMatrix();
-        glTranslatef((d - (kDoors - 1) / 2.0f) * kDoorPitch, 0.0f, 0.1f);
-        if (d == kOpenDoor) {
-            const glm::vec3 hinge{-kDoorWidth / 2.0f, 0.0f, 0.0f};
-            glTranslatef(hinge.x, hinge.y, hinge.z);     // T(p): take the hinge back to its place
-            glRotatef(kDoorOpenDeg, 0.0f, 1.0f, 0.0f);   // R: turn about the origin
-            glTranslatef(-hinge.x, -hinge.y, -hinge.z);  // T(-p): bring the hinge to the origin
-        }
-        drawDoor();
         glPopMatrix();
     }
 
@@ -273,6 +257,30 @@ void drawBuilding(const Layout& L) {
     drawEntrance();
     glPopMatrix();
 
+    glPopMatrix();
+}
+
+void drawEntranceDoors(const Layout& L, float openDeg) {
+    glPushMatrix();
+    glTranslatef(L.building.x, L.building.y, L.building.z);  // T_b
+    glTranslatef(0.0f, kPodiumHeight, kFrontZ);              // T_e
+
+    // Four doors, each turning about its hinge: the two on the left hinge
+    // on their left edge, the two on the right on their right edge, so they
+    // open outwards like double doors. In a door's own frame its hinge is
+    // p = (-+kDoorWidth/2, 0, 0).
+    for (int d = 0; d < kDoors; ++d) {
+        const bool leftHinge = d < kDoors / 2;
+        const glm::vec3 hinge{(leftHinge ? -1.0f : 1.0f) * kDoorWidth / 2.0f, 0.0f, 0.0f};
+        const float angle = leftHinge ? -openDeg : openDeg;  // both swing out towards the street
+        glPushMatrix();
+        glTranslatef((d - (kDoors - 1) / 2.0f) * kDoorPitch, 0.0f, 0.1f);
+        glTranslatef(hinge.x, hinge.y, hinge.z);     // T(p): take the hinge back to its place
+        glRotatef(angle, 0.0f, 1.0f, 0.0f);          // R: turn about the origin
+        glTranslatef(-hinge.x, -hinge.y, -hinge.z);  // T(-p): bring the hinge to the origin
+        drawDoor();
+        glPopMatrix();
+    }
     glPopMatrix();
 }
 
